@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Nazrul Islam Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #0c0b0b; --raised: #151412; --surface: #1e1c19; --line: rgba(244,241,234,.09);
+  --line-strong: rgba(244,241,234,.17); --fg: #f5f2ec; --fg-2: #aaa39a; --fg-3: #857e77;
+  --accent: #f5a524; --accent-bright: #ffc061; --accent-ink: #191003;
+  --accent-soft: rgba(245,165,36,.13); --accent-line: rgba(245,165,36,.42);
+  --danger: #ff5f56; --ok: #4ecb8b;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(.2,.7,.2,1); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input, textarea, select { font: inherit; color: var(--fg); background: var(--raised); border: 1px solid var(--line-strong); border-radius: 8px; padding: 9px 11px; width: 100%; transition: border-color .15s var(--ease); }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+textarea { resize: vertical; min-height: 84px; line-height: 1.5; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* login */
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.gate form { width: 100%; max-width: 360px; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 28px; }
+.gate h1 { margin: 0 0 4px; font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
+.gate p { margin: 0 0 20px; font-size: 13px; color: var(--fg-3); }
+.gate button { width: 100%; margin-top: 14px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color .15s var(--ease), color .15s var(--ease), opacity .15s var(--ease); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.28); }
+.btn-primary:hover { background: var(--accent-bright); }
+.btn-ghost { box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--fg); }
+.btn-ghost:hover { background: var(--surface); color: var(--accent-bright); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.btn-danger { color: var(--danger); box-shadow: inset 0 0 0 1px rgba(255,95,86,.35); }
+.btn-danger:hover { background: rgba(255,95,86,.1); }
+.mini { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--fg-2); flex: none; }
+.mini:hover { color: var(--fg); background: var(--surface); }
+
+/* shell */
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.side { border-right: 1px solid var(--line); padding: 20px 16px; position: sticky; top: 0; height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.side .brand { font-weight: 500; font-size: 14px; padding: 0 10px 16px; display: flex; flex-direction: column; gap: 2px; }
+.side .brand span { color: var(--fg-3); font-weight: 400; font-size: 12px; }
+.side button.nav { text-align: left; padding: 9px 10px; border-radius: 8px; color: var(--fg-2); font-size: 14px; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.side button.nav:hover { background: var(--raised); color: var(--fg); }
+.side button.nav[aria-current="true"] { background: var(--accent-soft); color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.side .spacer { flex: 1; }
+.side .foot { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+.main { padding: 32px clamp(20px, 4vw, 48px) 96px; max-width: 1080px; }
+.main > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.main h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.025em; }
+.main .hint { color: var(--fg-3); font-size: 13.5px; margin: 0 0 28px; }
+
+.group { border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; background: var(--raised); }
+.group > h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
+.group > .sub { margin: 0 0 16px; font-size: 12.5px; color: var(--fg-3); }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.f { display: flex; flex-direction: column; gap: 6px; }
+.f > span { font-size: 12.5px; color: var(--fg-3); }
+.f.wide { grid-column: 1 / -1; }
+.f .row { display: flex; gap: 8px; align-items: center; }
+.f.check { flex-direction: row; align-items: center; gap: 8px; padding-top: 22px; }
+.f.check input { width: 16px; height: 16px; flex: none; }
+.f.check > span { font-size: 13.5px; color: var(--fg-2); }
+
+.list { display: flex; flex-direction: column; gap: 8px; }
+.list-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 8px; align-items: center; }
+
+.card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 16px; margin-bottom: 10px; }
+.card .top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.card .top .name { font-weight: 500; font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .top .ord { font-size: 12px; color: var(--fg-3); flex: none; }
+.card .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.thumb { width: 56px; height: 36px; border-radius: 6px; object-fit: cover; background: var(--raised); flex: none; box-shadow: inset 0 0 0 1px var(--line); }
+
+.empty { color: var(--fg-3); font-size: 13.5px; padding: 20px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 12px; }
+
+.toast { position: fixed; right: 20px; bottom: 20px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 16px; font-size: 13.5px; box-shadow: 0 12px 32px rgba(0,0,0,.5); opacity: 0; translate: 0 8px; transition: opacity .2s var(--ease), translate .2s var(--ease); z-index: 50; max-width: 320px; }
+.toast.show { opacity: 1; translate: 0 0; }
+.toast.err { border-color: rgba(255,95,86,.5); color: #ffb4af; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0,1fr); }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
+  .side .brand { padding-bottom: 0; width: 100%; }
+  .side .spacer { display: none; }
+  .side .foot { flex-direction: row; border-top: 0; padding-top: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+  <form id="loginForm">
+    <h1>Admin</h1>
+    <p>Sign in to manage the portfolio.</p>
+    <label class="f"><span>Password</span><input type="password" id="password" autocomplete="current-password" autofocus></label>
+    <button class="btn btn-primary" type="submit">Sign in</button>
+    <p id="loginError" style="color:var(--danger);margin:12px 0 0;min-height:18px"></p>
+  </form>
+</div>
+
+<div class="shell" id="app" hidden>
+  <aside class="side">
+    <div class="brand">Nazrul Islam Admin<span>Portfolio content manager</span></div>
+    <button class="nav" data-view="content" aria-current="true">Site content</button>
+    <button class="nav" data-view="projects">Projects</button>
+    <button class="nav" data-view="gallery">Personal gallery</button>
+    <button class="nav" data-view="categories">Categories</button>
+    <button class="nav" data-view="services">Services</button>
+    <button class="nav" data-view="process">Process steps</button>
+    <button class="nav" data-view="testimonials">Testimonials</button>
+    <button class="nav" data-view="chapters">Reel timeline</button>
+    <button class="nav" data-view="account">Account</button>
+    <div class="spacer"></div>
+    <div class="foot">
+      <a class="btn btn-ghost" href="/" target="_blank" rel="noopener">View site</a>
+      <button class="btn btn-ghost" id="logoutBtn">Log out</button>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<input type="file" id="filePicker" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const tc = f => { const F = 25, h = Math.floor(f/(F*3600)), m = Math.floor(f/(F*60))%60, s = Math.floor(f/F)%60, fr = f%F;
+    return [h,m,s,fr].map(n => String(n).padStart(2,'0')).join(':'); };
+
+  let state = { settings: {}, categories: [], projects: [], services: [], process: [], testimonials: [], chapters: [] };
+  let listState = {};
+  let currentView = 'content';
+
+  /* ------------------------------------------------------------- helpers -- */
+  function toast(msg, isErr) {
+    const el = $('#toast');
+    el.textContent = msg; el.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(el._t); el._t = setTimeout(() => { el.className = 'toast'; }, 2600);
+  }
+  async function api(method, url, body) {
+    const opts = { method, credentials: 'same-origin', headers: {} };
+    if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    const res = await fetch(url, opts);
+    let data = null;
+    try { data = await res.json(); } catch {}
+    if (res.status === 401) { showLogin(); throw new Error('Session expired'); }
+    if (!res.ok) throw new Error((data && data.error) || 'Request failed');
+    return data;
+  }
+
+  /* --------------------------------------------------------------- login -- */
+  function showLogin() { $('#gate').hidden = false; $('#app').hidden = true; }
+  function showApp() { $('#gate').hidden = true; $('#app').hidden = false; }
+
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('#loginError').textContent = '';
+    try {
+      await api('POST', '/api/login', { password: $('#password').value });
+      $('#password').value = '';
+      showApp(); await load();
+    } catch (err) { $('#loginError').textContent = err.message; }
+  });
+  $('#logoutBtn').addEventListener('click', async () => {
+    await api('POST', '/api/logout'); showLogin();
+  });
+
+  async function load() {
+    const data = await api('GET', '/api/admin/content');
+    state = data;
+    for (const key of ['nav_links', 'footer_nav', 'footer_social', 'about_facts']) {
+      try { listState[key] = JSON.parse(state.settings[key] || '[]'); } catch { listState[key] = []; }
+    }
+    render();
+  }
+
+  /* ------------------------------------------------------------- schema --- */
+  const SCENE_OPTIONS = ['s-amber','s-teal','s-fire','s-field','s-neon','s-mono','s-dusk','s-cold']
+    .map(v => ({ value: v, label: v.replace('s-', '') }));
+
+  const COLLECTIONS = {
+    projects: {
+      title: 'Projects', hint: 'Portfolio tiles and showreel sources. Drag-free ordering with the arrows.',
+      blank: { title: 'New project', client: '', category: '', year: '2026', frames: 750, aspect_ratio: '16 / 9', aspect_label: '16:9', scene: 's-mono', thumb: '', video: '', published: 1 },
+      name: it => it.title,
+      fields: [
+        { k: 'title', label: 'Title', type: 'text' },
+        { k: 'client', label: 'Client', type: 'text' },
+        { k: 'category', label: 'Category', type: 'select', options: () => state.categories.map(c => ({ value: c.name, label: c.name })) },
+        { k: 'year', label: 'Year', type: 'text' },
+        { k: 'frames', label: 'Duration (frames @ 25fps)', type: 'number', note: 'tc' },
+        { k: 'aspect_ratio', label: 'Aspect ratio (CSS)', type: 'text' },
+        { k: 'aspect_label', label: 'Aspect label', type: 'text' },
+        { k: 'scene', label: 'Fallback artwork', type: 'select', options: () => SCENE_OPTIONS },
+        { k: 'thumb', label: 'Thumbnail', type: 'image' },
+        { k: 'video', label: 'Video URL', type: 'text' },
+        { k: 'published', label: 'Published', type: 'bool' },
+      ],
+    },
+    gallery: {
+      title: 'Personal gallery', hint: 'Photos in the "Off the timeline" section. Upload an image or paste a URL for each frame; delete a frame to remove it from the site.',
+      blank: { src: '', title: '', tag: '', caption: '', published: 1 },
+      name: it => it.title || it.src || 'Untitled frame',
+      fields: [
+        { k: 'src', label: 'Image', type: 'image', wide: true },
+        { k: 'title', label: 'Title', type: 'text' },
+        { k: 'tag', label: 'Tag / era', type: 'text' },
+        { k: 'caption', label: 'Caption', type: 'textarea', wide: true },
+        { k: 'published', label: 'Published', type: 'bool' },
+      ],
+    },
+    categories: {
+      title: 'Categories', hint: 'The filter chips above the gallery. "All" is added automatically.',
+      blank: { name: 'New category' }, name: it => it.name,
+      fields: [{ k: 'name', label: 'Name', type: 'text' }],
+    },
+    services: {
+      title: 'Services', hint: 'The services table on the homepage.',
+      blank: { title: 'New service', description: '', turnaround: '' }, name: it => it.title,
+      fields: [
+        { k: 'title', label: 'Title', type: 'text' },
+        { k: 'description', label: 'Description', type: 'textarea', wide: true },
+        { k: 'turnaround', label: 'Turnaround', type: 'text' },
+      ],
+    },
+    process: {
+      title: 'Process steps', hint: 'The numbered cards in the "How a project runs" section.',
+      blank: { step_no: '06', day: 'Day 1', title: 'New step', description: '' }, name: it => it.title,
+      fields: [
+        { k: 'step_no', label: 'Number', type: 'text' },
+        { k: 'day', label: 'Day / timing', type: 'text' },
+        { k: 'title', label: 'Title', type: 'text' },
+        { k: 'description', label: 'Description', type: 'textarea', wide: true },
+      ],
+    },
+    testimonials: {
+      title: 'Testimonials', hint: 'Client quotes shown in the "From clients" section.',
+      blank: { quote: 'New quote', name: 'Client name', role: 'Role, company' }, name: it => it.name,
+      fields: [
+        { k: 'quote', label: 'Quote', type: 'textarea', wide: true },
+        { k: 'name', label: 'Name', type: 'text' },
+        { k: 'role', label: 'Role', type: 'text' },
+      ],
+    },
+    chapters: {
+      title: 'Reel timeline', hint: 'Each row is a clip on the showreel timeline. Length is in seconds.',
+      blank: { project_id: '', length: 8 }, name: it => {
+        const p = state.projects.find(x => String(x.id) === String(it.project_id));
+        return (p ? p.title : 'Unlinked clip') + ' · ' + it.length + 's';
+      },
+      fields: [
+        { k: 'project_id', label: 'Project', type: 'select', options: () => state.projects.map(p => ({ value: p.id, label: p.title })) },
+        { k: 'length', label: 'Length (seconds)', type: 'number' },
+      ],
+    },
+  };
+
+  const SETTINGS_SCHEMA = [
+    { group: 'Brand', fields: [
+      { k: 'brand_name', label: 'Brand name', type: 'text' },
+      { k: 'brand_role', label: 'Role / subtitle', type: 'text' },
+    ]},
+    { group: 'Notice bar', fields: [
+      { k: 'notice_enabled', label: 'Show notice bar', type: 'bool' },
+      { k: 'notice_text', label: 'Notice text', type: 'text', wide: true },
+    ]},
+    { group: 'Navigation', fields: [
+      { k: 'nav_cta_label', label: 'Nav button label', type: 'text' },
+      { k: 'nav_cta_href', label: 'Nav button link', type: 'text' },
+      { k: 'nav_links', label: 'Nav links', type: 'links', wide: true },
+    ]},
+    { group: 'Hero', fields: [
+      { k: 'hero_title', label: 'Headline (HTML allowed, e.g. <em>…</em>)', type: 'textarea', wide: true },
+      { k: 'hero_lede', label: 'Intro paragraph', type: 'textarea', wide: true },
+      { k: 'hero_image', label: 'Hero image', type: 'image', wide: true },
+      { k: 'hero_primary_label', label: 'Primary button label', type: 'text' },
+      { k: 'hero_primary_href', label: 'Primary button link', type: 'text' },
+      { k: 'hero_secondary_label', label: 'Secondary button label', type: 'text' },
+      { k: 'hero_secondary_href', label: 'Secondary button link', type: 'text' },
+      { k: 'hero_status_open', label: 'Status line 1', type: 'text' },
+      { k: 'hero_status_location', label: 'Status line 2', type: 'text' },
+    ]},
+    { group: 'Personal gallery', fields: [
+      { k: 'gallery_eyebrow', label: 'Eyebrow', type: 'text' },
+      { k: 'gallery_heading', label: 'Heading', type: 'text' },
+      { k: 'gallery_note', label: 'Footnote', type: 'text', wide: true },
+    ]},
+    { group: 'Showreel', fields: [
+      { k: 'reel_label', label: 'Showreel label', type: 'text' },
+      { k: 'reel_default_title', label: 'Default title (no clips)', type: 'text' },
+      { k: 'reel_video', label: 'Showreel video', type: 'video', wide: true },
+      { k: 'timeline_hint', label: 'Timeline hint', type: 'textarea', wide: true },
+    ]},
+    { group: 'Work section', fields: [
+      { k: 'work_heading', label: 'Heading', type: 'text' },
+      { k: 'work_more_label', label: '"More" link label', type: 'text' },
+    ]},
+    { group: 'About', fields: [
+      { k: 'about_eyebrow', label: 'Eyebrow', type: 'text' },
+      { k: 'about_lead', label: 'Lead paragraph (HTML allowed)', type: 'textarea', wide: true },
+      { k: 'about_body', label: 'Body paragraph', type: 'textarea', wide: true },
+      { k: 'about_button_label', label: 'Button label', type: 'text' },
+      { k: 'about_facts', label: 'Fact list', type: 'facts', wide: true },
+    ]},
+    { group: 'Services section', fields: [
+      { k: 'services_heading', label: 'Heading', type: 'text' },
+      { k: 'services_more_label', label: '"More" link label', type: 'text' },
+    ]},
+    { group: 'Process section', fields: [{ k: 'process_heading', label: 'Heading', type: 'text' }] },
+    { group: 'Testimonials section', fields: [
+      { k: 'testimonials_heading', label: 'Heading', type: 'text' },
+      { k: 'testimonials_note', label: 'Footnote', type: 'text', wide: true },
+    ]},
+    { group: 'Contact / call to action', fields: [
+      { k: 'cta_heading', label: 'Heading', type: 'text', wide: true },
+      { k: 'cta_primary_label', label: 'Button label', type: 'text' },
+      { k: 'cta_primary_href', label: 'Button link', type: 'text' },
+      { k: 'email', label: 'Email shown', type: 'text' },
+    ]},
+    { group: 'Footer', fields: [
+      { k: 'footer_copy', label: 'Copyright line', type: 'text', wide: true },
+      { k: 'footer_nav', label: 'Footer links', type: 'links', wide: true },
+      { k: 'footer_social', label: 'Social links', type: 'links', wide: true },
+    ]},
+  ];
+
+  /* ------------------------------------------------------------ rendering -- */
+  function render() {
+    document.querySelectorAll('.side .nav').forEach(b => b.setAttribute('aria-current', String(b.dataset.view === currentView)));
+    const main = $('#main');
+    if (currentView === 'content') return renderSettings(main);
+    if (currentView === 'account') return renderAccount(main);
+    renderCollection(main, currentView);
+  }
+
+  document.querySelectorAll('.side .nav').forEach(btn => btn.addEventListener('click', () => {
+    currentView = btn.dataset.view; render();
+  }));
+
+  /* settings view */
+  function renderSettings(main) {
+    main.innerHTML = `
+      <header><h2>Site content</h2><button class="btn btn-primary" id="saveSettings">Save all changes</button></header>
+      <p class="hint">Every piece of text on the homepage, controlled from here.</p>
+      <div id="settingsGroups"></div>`;
+    const host = $('#settingsGroups');
+    host.innerHTML = SETTINGS_SCHEMA.map(g => `
+      <section class="group" data-group="${esc(g.group)}">
+        <h3>${esc(g.group)}</h3>
+        <div class="fgrid">${g.fields.map(f => fieldHTML(f, state.settings[f.k])).join('')}</div>
+      </section>`).join('');
+
+    for (const key of ['nav_links', 'footer_nav', 'footer_social', 'about_facts']) renderList(key);
+
+    $('#saveSettings').addEventListener('click', async () => {
+      const patch = {};
+      for (const g of SETTINGS_SCHEMA) for (const f of g.fields) {
+        if (f.type === 'links' || f.type === 'facts') patch[f.k] = JSON.stringify(listState[f.k] || []);
+        else patch[f.k] = readField('#settingsGroups', f);
+      }
+      try { const r = await api('PUT', '/api/admin/settings', patch); state.settings = { ...state.settings, ...r.settings }; toast('Saved'); }
+      catch (e) { toast(e.message, true); }
+    });
+  }
+
+  function fieldHTML(f, value) {
+    const id = 'fld-' + f.k;
+    const wrap = (inner, wide) => `<label class="f${wide ? ' wide' : ''}">${f.type === 'bool' ? '' : `<span>${esc(f.label)}</span>`}${inner}</label>`;
+    switch (f.type) {
+      case 'textarea': return wrap(`<textarea id="${id}" data-k="${esc(f.k)}">${esc(value ?? '')}</textarea>`, f.wide);
+      case 'number': return wrap(`<input id="${id}" data-k="${esc(f.k)}" type="number" value="${esc(value ?? 0)}">`, f.wide);
+      case 'bool': return `<label class="f check${f.wide ? ' wide' : ''}"><input id="${id}" data-k="${esc(f.k)}" type="checkbox" ${String(value) === '1' || value === 1 || value === true ? 'checked' : ''}><span>${esc(f.label)}</span></label>`;
+      case 'select': {
+        const opts = typeof f.options === 'function' ? f.options() : f.options || [];
+        return wrap(`<select id="${id}" data-k="${esc(f.k)}">${opts.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`, f.wide);
+      }
+      case 'image': return wrap(`<div class="row">${value ? `<img class="thumb" src="${esc(value)}" alt="">` : ''}<input id="${id}" data-k="${esc(f.k)}" value="${esc(value ?? '')}" placeholder="/uploads/… or https://…"><button type="button" class="mini" data-upload="${id}">Upload</button></div>`, true);
+      case 'video': return wrap(`<div class="row">${value ? `<video class="thumb" src="${esc(value)}" muted playsinline preload="metadata"></video>` : ''}<input id="${id}" data-k="${esc(f.k)}" value="${esc(value ?? '')}" placeholder="/uploads/… or https://… (.mp4)"><button type="button" class="mini" data-upload="${id}">Upload</button></div>`, true);
+      case 'links': return wrap(`<div class="list" id="list-${esc(f.k)}"></div><div><button type="button" class="mini" data-addrow="${esc(f.k)}" style="margin-top:8px">+ Add link</button></div>`, true);
+      case 'facts': return wrap(`<div class="list" id="list-${esc(f.k)}"></div><div><button type="button" class="mini" data-addrow="${esc(f.k)}" style="margin-top:8px">+ Add fact</button></div>`, true);
+      default: return wrap(`<input id="${id}" data-k="${esc(f.k)}" value="${esc(value ?? '')}">`, f.wide);
+    }
+  }
+
+  function renderList(key) {
+    const host = document.getElementById('list-' + key);
+    if (!host) return;
+    const items = listState[key] || [];
+    const isFacts = key === 'about_facts';
+    host.innerHTML = items.map((it, i) => isFacts
+      ? `<div class="list-row" data-i="${i}"><input data-p="k" value="${esc(it.k)}" placeholder="Label"><input data-p="v" value="${esc(it.v)}" placeholder="Value"><button type="button" class="mini" data-removerow="${i}">×</button></div>`
+      : `<div class="list-row" data-i="${i}"><input data-p="label" value="${esc(it.label)}" placeholder="Label"><input data-p="href" value="${esc(it.href)}" placeholder="#anchor or URL"><button type="button" class="mini" data-removerow="${i}">×</button></div>`
+    ).join('') || '<div class="empty" style="padding:12px">Nothing yet</div>';
+
+    host.querySelectorAll('[data-p]').forEach(inp => inp.addEventListener('input', () => {
+      const row = inp.closest('[data-i]'); listState[key][+row.dataset.i][inp.dataset.p] = inp.value;
+    }));
+    host.querySelectorAll('[data-removerow]').forEach(btn => btn.addEventListener('click', () => {
+      listState[key].splice(+btn.dataset.removerow, 1); renderList(key);
+    }));
+  }
+
+  document.addEventListener('click', e => {
+    const add = e.target.closest('[data-addrow]');
+    if (add) {
+      const key = add.dataset.addrow; listState[key] = listState[key] || [];
+      listState[key].push(key === 'about_facts' ? { k: 'Label', v: 'Value', mono: false } : { label: 'Label', href: '#top' });
+      renderList(key); return;
+    }
+    const up = e.target.closest('[data-upload]');
+    if (up) pickFile(url => { document.getElementById(up.dataset.upload).value = url; toast('Uploaded'); });
+  });
+
+  function readField(root, f) {
+    const el = document.querySelector(root + ' [data-k="' + f.k + '"]');
+    if (!el) return '';
+    if (f.type === 'bool') return el.checked ? '1' : '0';
+    if (f.type === 'number') return String(Number(el.value) || 0);
+    return el.value;
+  }
+
+  /* uploads */
+  let pendingUpload = null;
+  function pickFile(cb) { pendingUpload = cb; $('#filePicker').click(); }
+  $('#filePicker').addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try {
+      const res = await fetch('/api/admin/upload?name=' + encodeURIComponent(file.name), {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file,
+      });
+      if (res.status === 401) { showLogin(); return; }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      if (pendingUpload) pendingUpload(data.url);
+    } catch (err) { toast(err.message, true); }
+  });
+
+  /* collection view */
+  function renderCollection(main, name) {
+    const def = COLLECTIONS[name];
+    const items = state[name] || [];
+    main.innerHTML = `
+      <header><h2>${esc(def.title)}</h2><button class="btn btn-primary" id="addItem">+ Add new</button></header>
+      <p class="hint">${esc(def.hint)}</p>
+      <div id="collectionList"></div>`;
+    const host = $('#collectionList');
+    host.innerHTML = items.length ? items.map((it, i) => itemCard(def, it, i, items.length)).join('') : '<div class="empty">No items yet. Add one to get started.</div>';
+
+    host.querySelectorAll('[data-save]').forEach(btn => btn.addEventListener('click', () => saveItem(name, +btn.dataset.save)));
+    host.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.del;
+      if (!confirm('Delete this item?')) return;
+      await api('DELETE', `/api/admin/${name}/${id}`); toast('Deleted'); await load();
+    }));
+    host.querySelectorAll('[data-move]').forEach(btn => btn.addEventListener('click', () => move(name, +btn.dataset.move, +btn.dataset.dir)));
+    host.querySelectorAll('[data-upload]').forEach(btn => btn.addEventListener('click', () => pickFile(url => { const el = document.getElementById(btn.dataset.upload); if (el) el.value = url; toast('Uploaded'); })));
+    host.querySelectorAll('[data-tc]').forEach(inp => inp.addEventListener('input', () => {
+      const out = inp.parentElement.querySelector('.tcout'); if (out) out.textContent = tc(Number(inp.value) || 0);
+    }));
+
+    $('#addItem').addEventListener('click', async () => {
+      const blank = { ...def.blank };
+      if (name === 'chapters' && blank.project_id === '' && state.projects[0]) blank.project_id = state.projects[0].id;
+      await api('POST', `/api/admin/${name}`, blank); toast('Added'); await load();
+    });
+  }
+
+  function itemCard(def, it, i, total) {
+    const id = 'c-' + it.id;
+    return `
+      <section class="card" data-id="${it.id}">
+        <div class="top">
+          <span class="name">${esc(def.name(it))}</span>
+          <span class="ord mono">${i + 1}/${total}</span>
+        </div>
+        <div class="fgrid">${def.fields.map(f => itemField(def, f, it, id)).join('')}</div>
+        <div class="actions">
+          <button class="btn btn-primary mini" data-save="${it.id}">Save</button>
+          <button class="mini" data-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button class="mini" data-move="${i}" data-dir="1" ${i === total - 1 ? 'disabled' : ''}>↓</button>
+          <button class="btn btn-danger mini" data-del="${it.id}" style="margin-left:auto">Delete</button>
+        </div>
+      </section>`;
+  }
+
+  function itemField(def, f, it, id) {
+    const fid = `${id}-${f.k}`;
+    const value = it[f.k];
+    const wide = f.wide || f.type === 'textarea';
+    const wrap = inner => `<label class="f${wide ? ' wide' : ''}">${f.type === 'bool' ? '' : `<span>${esc(f.label)}</span>`}${inner}</label>`;
+    switch (f.type) {
+      case 'textarea': return wrap(`<textarea id="${fid}" data-k="${esc(f.k)}">${esc(value ?? '')}</textarea>`);
+      case 'number': return wrap(`<input id="${fid}" data-k="${esc(f.k)}" type="number" value="${esc(value ?? 0)}"${f.note === 'tc' ? ' data-tc' : ''}><span class="tcout mono" style="color:var(--fg-3);font-size:11.5px">${f.note === 'tc' ? tc(Number(value) || 0) : ''}</span>`);
+      case 'bool': return `<label class="f check"><input id="${fid}" data-k="${esc(f.k)}" type="checkbox" ${Number(value) ? 'checked' : ''}><span>${esc(f.label)}</span></label>`;
+      case 'select': {
+        const opts = typeof f.options === 'function' ? f.options() : f.options || [];
+        return wrap(`<select id="${fid}" data-k="${esc(f.k)}">${opts.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`);
+      }
+      case 'image': return wrap(`<div class="row">${value ? `<img class="thumb" src="${esc(value)}" alt="">` : ''}<input id="${fid}" data-k="${esc(f.k)}" value="${esc(value ?? '')}" placeholder="/uploads/… or https://…"><button type="button" class="mini" data-upload="${fid}">Upload</button></div>`);
+      default: return wrap(`<input id="${fid}" data-k="${esc(f.k)}" value="${esc(value ?? '')}">`);
+    }
+  }
+
+  async function saveItem(name, index) {
+    const def = COLLECTIONS[name];
+    const it = state[name][index];
+    const card = document.querySelector(`.card[data-id="${it.id}"]`);
+    const body = {};
+    for (const f of def.fields) {
+      const el = card.querySelector(`[data-k="${f.k}"]`);
+      if (!el) continue;
+      if (f.type === 'bool') body[f.k] = el.checked ? 1 : 0;
+      else if (f.type === 'number') body[f.k] = Number(el.value) || 0;
+      else body[f.k] = el.value;
+    }
+    try { await api('PUT', `/api/admin/${name}/${it.id}`, body); toast('Saved'); await load(); }
+    catch (e) { toast(e.message, true); }
+  }
+
+  async function move(name, index, dir) {
+    const items = state[name].slice();
+    const target = index + dir;
+    if (target < 0 || target >= items.length) return;
+    [items[index], items[target]] = [items[target], items[index]];
+    await api('POST', `/api/admin/${name}/reorder`, { ids: items.map(x => x.id) });
+    await load();
+  }
+
+  /* account view */
+  function renderAccount(main) {
+    main.innerHTML = `
+      <header><h2>Account</h2></header>
+      <p class="hint">Change the admin password used to sign in.</p>
+      <section class="group">
+        <h3>Change password</h3>
+        <div class="fgrid" style="max-width:420px">
+          <label class="f wide"><span>New password</span><input type="password" id="newPass" autocomplete="new-password"></label>
+          <label class="f wide"><span>Confirm password</span><input type="password" id="newPass2" autocomplete="new-password"></label>
+        </div>
+        <div style="margin-top:14px"><button class="btn btn-primary" id="savePass">Update password</button></div>
+      </section>
+      <section class="group">
+        <h3>Data</h3>
+        <p class="sub">Reset the database back to the sample content. This deletes all your edits.</p>
+        <button class="btn btn-danger" id="resetData">Reset to sample data</button>
+        <p class="sub" id="resetNote" style="margin-top:10px">To reset, stop the server and run: <code class="mono">npm run reset</code></p>
+      </section>`;
+    $('#savePass').addEventListener('click', async () => {
+      const a = $('#newPass').value, b = $('#newPass2').value;
+      if (!a || a.length < 8) return toast('Use at least 8 characters', true);
+      if (a !== b) return toast('Passwords do not match', true);
+      await api('POST', '/api/admin/password', { password: a });
+      $('#newPass').value = ''; $('#newPass2').value = ''; toast('Password updated');
+    });
+    $('#resetData').addEventListener('click', () => toast('Run "npm run reset" while the server is stopped', true));
+  }
+
+  /* ---------------------------------------------------------------- boot -- */
+  (async function boot() {
+    try {
+      const res = await fetch('/api/session', { credentials: 'same-origin' });
+      const s = await res.json();
+      if (s.authenticated) { showApp(); await load(); } else showLogin();
+    } catch { showLogin(); }
+  })();
+})();
+</script>
+</body>
+</html>

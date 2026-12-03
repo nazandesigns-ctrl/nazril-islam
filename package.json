@@ -1,0 +1,14 @@
+{
+  "name": "nazrul-islam-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack portfolio site for Nazrul Islam (video editor) with an admin panel.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "reset": "node db.js --reset"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

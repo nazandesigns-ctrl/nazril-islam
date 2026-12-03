@@ -1,0 +1,506 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Nazrul Islam Portfolio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: edit-bay at night. Quiet graphite chrome, footage carries all color, timecode as the signature, blue only where an NLE would use it (playhead, selection, focus). */
+:root {
+  --bg: #0b0b0c;
+  --raised: #141416;
+  --surface: #1c1c1f;
+  --line: rgba(237,237,234,.08);
+  --line-strong: rgba(237,237,234,.16);
+  --fg: #ededea;
+  --fg-2: #a1a1a6;
+  --fg-3: #6b6b70;
+  --accent: #4d7bff;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --edge: 32px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--sans); font-size: 16px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.wrap {
+  max-width: 1440px; margin: 0 auto;
+  padding-left: max(var(--edge), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--edge), env(safe-area-inset-right, 0px));
+}
+svg.i { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* preview notice */
+.notice { border-bottom: 1px solid var(--line); font-size: 12px; color: var(--fg-3); }
+.notice .wrap { padding-block: 8px; }
+
+/* nav */
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: rgba(11,11,12,.92); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; transition: border-color .15s var(--ease); }
+.nav.scrolled { border-bottom-color: var(--line); }
+.nav .wrap { display: flex; align-items: center; gap: 32px; height: 64px; }
+.brand { font-weight: 500; font-size: 14px; display: flex; gap: 8px; white-space: nowrap; }
+.brand span { color: var(--fg-3); font-weight: 400; }
+.links { display: flex; gap: 24px; margin-left: auto; font-size: 14px; color: var(--fg-2); }
+.links a { transition: color .15s var(--ease); }
+.links a:hover { color: var(--fg); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: background-color .15s var(--ease), color .15s var(--ease), transform .15s var(--ease); white-space: nowrap; }
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--fg); color: var(--bg); }
+.btn-primary:hover { background: #ffffff; }
+.btn-ghost { color: var(--fg); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.btn-ghost:hover { background: var(--raised); }
+.menu-btn { display: none; margin-left: auto; width: 40px; height: 40px; border-radius: 8px; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* hero */
+.hero { padding-block: 64px 96px; }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; align-items: end; }
+.hero h1 { font-size: clamp(56px, 10vw, 136px); line-height: .92; letter-spacing: -.045em; font-weight: 500; margin: 0; text-wrap: balance; }
+.hero h1 em { font-style: normal; color: var(--fg-3); }
+.hero-side { display: flex; flex-direction: column; gap: 24px; padding-bottom: 12px; }
+.hero-side p { margin: 0; color: var(--fg-2); font-size: 16px; max-width: 40ch; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.status { font-size: 12px; color: var(--fg-3); display: flex; gap: 16px; flex-wrap: wrap; }
+.status b { color: var(--fg-2); font-weight: 400; }
+
+.reel { margin-top: 48px; }
+.monitor { position: relative; aspect-ratio: 2.39 / 1; border-radius: 4px; overflow: hidden; background: var(--raised); max-width: 100%; }
+.monitor .scene { position: absolute; inset: 0; transition: opacity .3s var(--ease); }
+.monitor-ui { position: absolute; inset: auto 0 0 0; display: flex; align-items: end; justify-content: space-between; gap: 16px; padding: 20px 24px; background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0)); font-size: 12px; }
+.monitor-ui .now { display: flex; flex-direction: column; gap: 2px; }
+.monitor-ui .now strong { font-family: var(--sans); font-size: 16px; font-weight: 500; color: #fff; }
+.monitor-ui .now span { color: rgba(255,255,255,.7); }
+.tc { color: #fff; font-size: 14px; }
+.play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 64px; height: 64px; border-radius: 50%; background: rgba(237,237,234,.92); color: var(--bg); display: flex; align-items: center; justify-content: center; transition: transform .15s var(--ease), background-color .15s var(--ease); }
+.play:hover { background: #fff; transform: scale(1.04); }
+.play svg { width: 20px; height: 20px; fill: currentColor; stroke: none; margin-left: 3px; }
+
+/* timeline */
+.timeline { margin-top: 12px; user-select: none; }
+.ruler { position: relative; height: 20px; font-size: 11px; color: var(--fg-3); }
+.ruler span { position: absolute; top: 0; translate: -50% 0; }
+.ruler span:first-child { translate: 0 0; }
+.ruler span:last-child { translate: -100% 0; }
+.track { position: relative; display: flex; gap: 2px; height: 44px; }
+.clip { position: relative; flex: var(--len); min-width: 0; border-radius: 4px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); text-align: left; padding: 6px 8px; overflow: hidden; transition: background-color .15s var(--ease), box-shadow .15s var(--ease); }
+.clip:hover { background: #242428; }
+.clip[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent); background: #1e2230; }
+.clip b { display: block; font-weight: 500; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clip i { display: block; font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--fg-3); white-space: nowrap; }
+.playhead { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--accent); border-radius: 1px; pointer-events: none; transition: left .3s var(--ease); }
+.playhead::before { content: ""; position: absolute; top: 0; left: -4px; width: 10px; height: 8px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tl-hint { margin-top: 12px; font-size: 12px; color: var(--fg-3); }
+
+/* sections */
+section.block { border-top: 1px solid var(--line); padding-block: 96px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 40px; }
+.sec-head h2 { margin: 0; font-size: clamp(32px, 4.4vw, 56px); line-height: 1; letter-spacing: -.035em; font-weight: 500; text-wrap: balance; }
+.sec-head a.more { font-size: 14px; color: var(--fg-2); display: inline-flex; gap: 8px; align-items: center; transition: color .15s var(--ease); }
+.sec-head a.more:hover { color: var(--fg); }
+.eyebrow { font-size: 12px; color: var(--fg-3); margin-bottom: 16px; }
+
+/* filters */
+.filters { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 24px; }
+.chip { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; color: var(--fg-2); display: inline-flex; align-items: center; gap: 8px; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.chip:hover { color: var(--fg); background: var(--raised); }
+.chip[aria-pressed="true"] { color: var(--fg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.chip .n { font-family: var(--mono); font-size: 11px; color: var(--fg-3); }
+.chip[aria-pressed="true"] .n { color: var(--accent); }
+
+/* gallery */
+.gallery { columns: 3; column-gap: 8px; }
+.tile { break-inside: avoid; margin-bottom: 32px; display: block; }
+.tile .frame { position: relative; border-radius: 4px; overflow: hidden; background: var(--raised); max-width: 100%; }
+.tile .frame .scene { position: absolute; inset: 0; transition: opacity .3s var(--ease); }
+.tile .frame::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0); transition: background-color .3s var(--ease); }
+.tile .ar { position: absolute; top: 12px; left: 12px; z-index: 1; font-size: 11px; color: rgba(255,255,255,.8); background: rgba(0,0,0,.45); padding: 2px 6px; border-radius: 4px; }
+.tile .hover-play { position: absolute; z-index: 1; right: 12px; bottom: 12px; width: 36px; height: 36px; border-radius: 50%; background: rgba(237,237,234,.92); color: var(--bg); display: flex; align-items: center; justify-content: center; opacity: 0; translate: 0 4px; transition: opacity .15s var(--ease), translate .15s var(--ease); }
+.tile .hover-play svg { width: 14px; height: 14px; fill: currentColor; stroke: none; margin-left: 2px; }
+.tile:hover .frame::after, .tile:focus-visible .frame::after { background: rgba(0,0,0,.15); }
+.tile:hover .hover-play, .tile:focus-visible .hover-play { opacity: 1; translate: 0 0; }
+.meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding-top: 12px; }
+.meta h3 { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.3; }
+.meta .rt { font-size: 12px; color: var(--fg-2); align-self: center; }
+.meta p { margin: 0; grid-column: 1 / -1; font-size: 13px; color: var(--fg-3); }
+.tile[hidden] { display: none !important; }
+
+/* about */
+.about { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 64px; }
+.about .lead { font-size: clamp(22px, 2.4vw, 32px); line-height: 1.3; letter-spacing: -.02em; margin: 0 0 24px; text-wrap: pretty; }
+.about .lead span { color: var(--fg-3); }
+.about p.body { color: var(--fg-2); margin: 0 0 32px; max-width: 60ch; }
+.facts { display: grid; align-content: start; border-top: 1px solid var(--line); }
+.facts div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; padding-block: 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.facts dt { color: var(--fg-3); }
+.facts dd { margin: 0; }
+
+/* services */
+.services { border-top: 1px solid var(--line); }
+.svc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 160px; gap: 24px; align-items: baseline; padding-block: 24px; border-bottom: 1px solid var(--line); transition: background-color .15s var(--ease); }
+.svc h3 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.svc p { margin: 0; color: var(--fg-2); font-size: 15px; }
+.svc .turn { font-size: 12px; color: var(--fg-3); text-align: right; }
+
+/* process */
+.process { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.step { background: var(--raised); border-radius: 12px; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; min-height: 220px; }
+.step .num { font-size: 12px; color: var(--fg-3); display: flex; justify-content: space-between; }
+.step h3 { margin: auto 0 0; font-size: 20px; font-weight: 500; }
+.step p { margin: 0; font-size: 14px; color: var(--fg-2); }
+
+/* testimonials */
+.quotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; }
+.quote blockquote { margin: 0 0 24px; font-size: clamp(20px, 2vw, 26px); line-height: 1.35; letter-spacing: -.015em; text-wrap: pretty; }
+.quote .who { font-size: 14px; display: flex; flex-direction: column; }
+.quote .who span { color: var(--fg-3); }
+.sample { font-size: 12px; color: var(--fg-3); margin-top: 40px; }
+
+/* cta */
+.cta { padding-block: 128px; border-top: 1px solid var(--line); }
+.cta h2 { margin: 0 0 32px; font-size: clamp(48px, 8vw, 112px); line-height: .95; letter-spacing: -.045em; font-weight: 500; max-width: 12ch; text-wrap: balance; }
+.cta .row { display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }
+.copy-line { display: inline-flex; align-items: center; gap: 12px; font-size: 14px; color: var(--fg-2); }
+.copy-line button { height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line-strong); display: inline-flex; gap: 6px; align-items: center; transition: color .15s var(--ease), background-color .15s var(--ease); }
+.copy-line button:hover { color: var(--fg); background: var(--raised); }
+
+/* footer */
+footer { border-top: 1px solid var(--line); padding-block: 40px; font-size: 13px; color: var(--fg-3); }
+footer .wrap { display: flex; gap: 24px 48px; flex-wrap: wrap; justify-content: space-between; }
+footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
+footer a { color: var(--fg-2); transition: color .15s var(--ease); }
+footer a:hover { color: var(--fg); }
+
+/* film stills: placeholder frames, replaced by uploaded thumbnails from admin */
+.s-amber { background: radial-gradient(60% 80% at 68% 45%, #d98a3c 0%, #7a3d17 28%, transparent 62%), radial-gradient(30% 40% at 20% 30%, #3b2a1f, transparent 70%), linear-gradient(180deg, #1a1210, #0d0907); }
+.s-teal { background: radial-gradient(45% 60% at 30% 55%, #3e8f8a 0%, #17423f 35%, transparent 70%), radial-gradient(35% 45% at 78% 35%, #c9824a 0%, #5a3018 40%, transparent 72%), linear-gradient(180deg, #0c1717, #070b0b); }
+.s-fire { background: radial-gradient(30% 45% at 50% 52%, #ffd27a 0%, #f07a1e 22%, #8a2a08 48%, transparent 72%), linear-gradient(180deg, #120806 0%, #1d0c06 60%, #0a0504 100%); }
+.s-field { background: radial-gradient(80% 50% at 50% 100%, #5f7d2c 0%, #34481a 45%, transparent 75%), linear-gradient(180deg, #8fb3c7 0%, #c5d7da 40%, #7e9a4a 58%, #3d5520 100%); }
+.s-neon { background: radial-gradient(40% 55% at 42% 48%, #6ec6e8 0%, #1b5a7d 35%, transparent 70%), radial-gradient(6% 8% at 12% 30%, #ffd9a0, transparent), radial-gradient(6% 8% at 88% 30%, #ffd9a0, transparent), linear-gradient(180deg, #0b1220, #05070c); }
+.s-mono { background: radial-gradient(40% 60% at 62% 42%, #9b9b9b 0%, #444 40%, transparent 72%), linear-gradient(180deg, #161616, #080808); }
+.s-dusk { background: radial-gradient(70% 50% at 50% 70%, #e07a5f 0%, #7a3b52 40%, transparent 75%), linear-gradient(180deg, #2a2346 0%, #4d3358 45%, #1a1424 100%); }
+.s-cold { background: radial-gradient(50% 60% at 35% 40%, #9ab6d6 0%, #3b5878 38%, transparent 70%), linear-gradient(180deg, #0e1420, #070a10); }
+.vig { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); pointer-events: none; }
+
+/* responsive */
+@media (max-width: 1100px) {
+  .gallery { columns: 2; }
+  .process { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-top { grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+}
+@media (max-width: 760px) {
+  :root { --edge: 16px; }
+  .links, .nav .btn { display: none; }
+  .menu-btn { display: inline-flex; }
+  .nav.open .links { display: flex; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; gap: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+  .nav.open .links a { padding-block: 12px; font-size: 16px; color: var(--fg); }
+  .hero { padding-block: 40px 64px; }
+  .monitor { aspect-ratio: 16 / 10; }
+  .play { width: 52px; height: 52px; }
+  .track { height: 40px; }
+  .clip b { display: none; }
+  .clip { padding: 4px 6px; }
+  .ruler span:nth-child(even) { display: none; }
+  section.block { padding-block: 64px; }
+  .gallery { columns: 1; }
+  .about, .quotes { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .svc { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .svc .turn { text-align: left; }
+  .process { grid-template-columns: minmax(0, 1fr); }
+  .step { min-height: 0; }
+  .step h3 { margin-top: 8px; }
+  .cta { padding-block: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+  html { scroll-behavior: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise .3s var(--ease) both; }
+  .rise.d2 { animation-delay: .06s; }
+  .rise.d3 { animation-delay: .12s; }
+  @keyframes rise { from { opacity: .001; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+</svg>
+
+<div class="notice"><div class="wrap">Homepage design preview · projects, quotes and frames are samples, swapped from the admin panel</div></div>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">Nazrul Islam <span>Video editor</span></a>
+    <nav class="links" id="links" aria-label="Main">
+      <a href="#work">Work</a>
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#process">Process</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="btn btn-primary" href="#contact">Start a project</a>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <h1 class="rise">Edited<br>to the <em>frame</em></h1>
+        <div class="hero-side rise d2">
+          <p>Nazrul Islam cuts commercials, brand films, YouTube episodes and social reels for brands and creators, from first assembly to final grade and mix.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#work">See the work</a>
+            <a class="btn btn-ghost" href="#contact">Start a project</a>
+          </div>
+          <div class="status mono"><span><b>Open for projects</b></span><span>Dhaka · GMT+6 · works remote</span></div>
+        </div>
+      </div>
+
+      <div class="reel rise d3">
+        <div class="monitor" id="monitor">
+          <div class="scene s-amber" id="reelScene"></div>
+          <div class="vig"></div>
+          <button class="play" aria-label="Play showreel"><svg><use href="#i-play"/></svg></button>
+          <div class="monitor-ui">
+            <div class="now"><span class="mono">Showreel 2026</span><strong id="reelTitle">Night Shift · brand film</strong></div>
+            <div class="tc mono" id="reelTc">00:00:00:00</div>
+          </div>
+        </div>
+
+        <div class="timeline" aria-label="Showreel chapters">
+          <div class="ruler mono" id="ruler"></div>
+          <div class="track" id="track">
+            <div class="playhead" id="playhead"></div>
+          </div>
+          <div class="tl-hint">Each clip on the timeline is a project in the reel. Select one to jump to it</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="work">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Selected work</h2>
+        <a class="more" href="#work">All projects <svg class="i"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
+      <div class="gallery" id="gallery"></div>
+    </div>
+  </section>
+
+  <section class="block" id="about">
+    <div class="wrap about">
+      <div>
+        <div class="eyebrow">About</div>
+        <p class="lead">I edit for rhythm first. <span>Story, pacing and sound decide whether people keep watching, and the grade and graphics come after the cut already works.</span></p>
+        <p class="body">I work with agencies, in-house brand teams and independent creators. You send footage and a brief, I send a first cut with timecoded notes, and we tighten it together until it is right for where it will be watched, whether that is a cinema screen, a YouTube feed or a phone held vertically.</p>
+        <a class="btn btn-ghost" href="#about">More about Nazrul <svg class="i"><use href="#i-arrow"/></svg></a>
+      </div>
+      <dl class="facts">
+        <div><dt>Edits in</dt><dd>Premiere Pro, DaVinci Resolve</dd></div>
+        <div><dt>Finishing</dt><dd>Resolve color, After Effects, Fairlight</dd></div>
+        <div><dt>Delivers</dt><dd class="mono">16:9 · 9:16 · 1:1 · 2.39:1</dd></div>
+        <div><dt>Based in</dt><dd>Dhaka, working with clients remotely</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="block" id="services">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Services</h2>
+        <a class="more" href="#services">Rates and details <svg class="i"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="services" id="serviceList"></div>
+    </div>
+  </section>
+
+  <section class="block" id="process">
+    <div class="wrap">
+      <div class="sec-head"><h2>How a project runs</h2></div>
+      <div class="process">
+        <div class="step"><div class="num mono"><span>01</span><span>Day 1</span></div><h3>Brief</h3><p>Goals, audience, platform, references and the deadline you are working back from</p></div>
+        <div class="step"><div class="num mono"><span>02</span><span>Day 1–2</span></div><h3>Planning</h3><p>Footage review, selects and a paper edit so the structure is agreed before cutting</p></div>
+        <div class="step"><div class="num mono"><span>03</span><span>Day 2–5</span></div><h3>Editing</h3><p>First cut, then up to two rounds of timecoded notes and revisions</p></div>
+        <div class="step"><div class="num mono"><span>04</span><span>Day 5–6</span></div><h3>Color and sound</h3><p>Grade, cleanup, music and mix balanced for the platform it will play on</p></div>
+        <div class="step"><div class="num mono"><span>05</span><span>Day 7</span></div><h3>Delivery</h3><p>Masters and cutdowns in every ratio you need, plus project files on request</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="testimonials">
+    <div class="wrap">
+      <div class="sec-head"><h2>From clients</h2></div>
+      <div class="quotes">
+        <figure class="quote" style="margin:0">
+          <blockquote>The first cut already had the pacing we were struggling to describe. Notes came back timecoded and every change landed on the next version.</blockquote>
+          <figcaption class="who">Client name<span>Role, company</span></figcaption>
+        </figure>
+        <figure class="quote" style="margin:0">
+          <blockquote>He turned four hours of interview footage into a three minute film that our whole team wanted to share.</blockquote>
+          <figcaption class="who">Client name<span>Role, company</span></figcaption>
+        </figure>
+      </div>
+      <div class="sample mono">Sample quotes for layout. Real testimonials are added in the admin panel</div>
+    </div>
+  </section>
+
+  <section class="cta" id="contact">
+    <div class="wrap">
+      <h2>Have footage that needs a cut?</h2>
+      <div class="row">
+        <a class="btn btn-primary" href="#contact">Start a project <svg class="i"><use href="#i-arrow"/></svg></a>
+        <span class="copy-line"><span class="mono" id="email">hello@nazrulislam.com</span><button id="copyBtn" type="button"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Nazrul Islam</span>
+    <nav aria-label="Footer">
+      <a href="#work">Work</a><a href="#about">About</a><a href="#services">Services</a><a href="#process">Process</a><a href="#contact">Contact</a><a href="#top">Privacy</a>
+    </nav>
+    <nav aria-label="Social">
+      <a href="#top">Instagram</a><a href="#top">Vimeo</a><a href="#top">YouTube</a><a href="#top">LinkedIn</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const FPS = 25;
+  const tc = f => { const h = Math.floor(f / (FPS*3600)), m = Math.floor(f / (FPS*60)) % 60, s = Math.floor(f / FPS) % 60, fr = f % FPS; return [h,m,s,fr].map(n => String(n).padStart(2,'0')).join(':'); };
+
+  /* sample projects; in the real build these come from the projects table */
+  const projects = [
+    { t: 'Night Shift', client: 'Harbor Coffee', cat: 'Brand films', year: 2026, frames: 2*60*25+14*25+6, ar: '2.39 / 1', arl: '2.39', s: 's-amber' },
+    { t: 'Every Day Counts', client: 'Pulse Fitness', cat: 'Social', year: 2026, frames: 32*25+12, ar: '9 / 16', arl: '9:16', s: 's-neon' },
+    { t: 'The Last Ferry', client: 'Independent', cat: 'Documentary', year: 2025, frames: 18*60*25+40*25, ar: '16 / 9', arl: '16:9', s: 's-teal' },
+    { t: 'Burn Season', client: 'Kalo Megh', cat: 'Music videos', year: 2025, frames: 3*60*25+51*25+20, ar: '16 / 9', arl: '16:9', s: 's-fire' },
+    { t: 'Open Country', client: 'Meridian Motors', cat: 'Commercial', year: 2026, frames: 60*25, ar: '16 / 9', arl: '16:9', s: 's-field' },
+    { t: 'Studio Tour, Ep. 12', client: 'Rafi Builds', cat: 'YouTube', year: 2026, frames: 14*60*25+8*25+3, ar: '16 / 9', arl: '16:9', s: 's-dusk' },
+    { t: 'Portraits of Work', client: 'Loom & Thread', cat: 'Brand films', year: 2025, frames: 90*25+18, ar: '4 / 5', arl: '4:5', s: 's-mono' },
+    { t: 'Cold Open', client: 'Northline Apparel', cat: 'Commercial', year: 2025, frames: 30*25, ar: '9 / 16', arl: '9:16', s: 's-cold' },
+  ];
+
+  /* gallery + filters */
+  const gallery = document.getElementById('gallery');
+  gallery.innerHTML = projects.map(p => `
+    <a class="tile" href="#work" data-cat="${p.cat}">
+      <div class="frame" style="aspect-ratio:${p.ar}">
+        <div class="scene ${p.s}"></div><div class="vig"></div>
+        <span class="ar mono">${p.arl}</span>
+        <span class="hover-play" aria-hidden="true"><svg><use href="#i-play"/></svg></span>
+      </div>
+      <div class="meta"><h3>${p.t}</h3><span class="rt mono">${tc(p.frames)}</span><p>${p.client} · ${p.cat} · ${p.year}</p></div>
+    </a>`).join('');
+
+  const cats = ['All', 'Commercial', 'Brand films', 'YouTube', 'Social', 'Documentary', 'Music videos'];
+  const filters = document.getElementById('filters');
+  filters.innerHTML = cats.map((c, i) => {
+    const n = c === 'All' ? projects.length : projects.filter(p => p.cat === c).length;
+    return `<button class="chip" type="button" aria-pressed="${i === 0}" data-cat="${c}">${c}<span class="n">${n}</span></button>`;
+  }).join('');
+  filters.addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    filters.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+    gallery.querySelectorAll('.tile').forEach(t => { t.hidden = !(b.dataset.cat === 'All' || t.dataset.cat === b.dataset.cat); });
+  });
+
+  /* services */
+  const services = [
+    ['Video editing', 'Story-led cuts from raw footage, with structure agreed before the first assembly', '3–7 days'],
+    ['Commercial editing', 'Spots and cutdowns for broadcast and paid social, built to exact lengths', '15s · 30s · 60s'],
+    ['Social media reels', 'Vertical edits with captions and hooks that land in the first two seconds', '24–48 h each'],
+    ['YouTube editing', 'Long-form episodes with retention-paced structure, graphics and thumbnails frames', 'Weekly cadence'],
+    ['Color grading', 'Correction, matching and a look built in DaVinci Resolve', 'Per minute'],
+    ['Motion graphics', 'Titles, lower thirds, kinetic type and animated logos in After Effects', 'Per package'],
+    ['Promotional videos', 'Launches, events and product films cut from shoot day footage', '5–10 days'],
+    ['Documentary editing', 'Interview-led storytelling, from transcript paper edit to fine cut', 'Project based'],
+  ];
+  document.getElementById('serviceList').innerHTML = services.map(([t, d, r]) =>
+    `<div class="svc"><h3>${t}</h3><p>${d}</p><span class="turn mono">${r}</span></div>`).join('');
+
+  /* showreel timeline: reel chapters as clips */
+  const chapters = [
+    { p: 0, len: 14 }, { p: 4, len: 10 }, { p: 1, len: 8 }, { p: 2, len: 16 },
+    { p: 3, len: 12 }, { p: 6, len: 10 }, { p: 5, len: 12 }, { p: 7, len: 8 },
+  ];
+  const total = chapters.reduce((a, c) => a + c.len, 0); // seconds
+  const track = document.getElementById('track');
+  const playhead = document.getElementById('playhead');
+  let start = 0;
+  chapters.forEach((c, i) => {
+    c.start = start; start += c.len;
+    const p = projects[c.p];
+    const b = document.createElement('button');
+    b.className = 'clip'; b.type = 'button';
+    b.style.setProperty('--len', c.len);
+    b.setAttribute('aria-pressed', i === 0);
+    b.setAttribute('aria-label', `${p.t}, starts at ${tc(c.start * FPS)}`);
+    b.innerHTML = `<b>${p.t}</b><i>${tc(c.start * FPS).slice(3)}</i>`;
+    b.addEventListener('click', () => select(i));
+    track.appendChild(b);
+  });
+  const ruler = document.getElementById('ruler');
+  const marks = 7;
+  ruler.innerHTML = Array.from({ length: marks }, (_, i) => {
+    const sec = Math.round(total * i / (marks - 1));
+    return `<span style="left:${(i / (marks - 1)) * 100}%">${tc(sec * FPS).slice(3, 8)}</span>`;
+  }).join('');
+
+  const scene = document.getElementById('reelScene');
+  const title = document.getElementById('reelTitle');
+  const tcEl = document.getElementById('reelTc');
+  function select(i) {
+    const c = chapters[i], p = projects[c.p];
+    track.querySelectorAll('.clip').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+    scene.className = 'scene ' + p.s;
+    title.textContent = `${p.t} · ${p.cat.toLowerCase()}`;
+    tcEl.textContent = tc(c.start * FPS);
+    playhead.style.left = `calc(${(c.start / total) * 100}% + 1px)`;
+  }
+  select(0);
+
+  /* nav */
+  const nav = document.getElementById('nav');
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  const menuBtn = document.getElementById('menuBtn');
+  menuBtn.addEventListener('click', () => {
+    const open = nav.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', open);
+  });
+  document.getElementById('links').addEventListener('click', () => { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', false); });
+
+  /* copy email */
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.addEventListener('click', () => {
+    const text = document.getElementById('email').textContent;
+    const done = () => { copyBtn.querySelector('span').textContent = 'Copied'; setTimeout(() => copyBtn.querySelector('span').textContent = 'Copy', 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(() => selectText());
+    else selectText();
+  });
+  function selectText() { const r = document.createRange(); r.selectNodeContents(document.getElementById('email')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+})();
+</script>
+
+</body></html>
