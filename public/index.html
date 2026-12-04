@@ -502,6 +502,7 @@ footer a:hover { color: var(--accent-bright); }
   let data;
   try {
     const res = await fetch('/api/content');
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
     data = await res.json();
   } catch (err) {
     console.error('Could not load site content', err);

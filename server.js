@@ -103,7 +103,7 @@ async function nextSortOrder(table) {
 
 /* ------------------------------------------------------------- middleware -- */
 app.use(express.json({ limit: '2mb' }));
-app.use((req, res, next) => {
+app.use('/api', (req, res, next) => {
   ready.then(() => next(), next);
 });
 app.use(express.static(PUBLIC_DIR, { index: false }));
