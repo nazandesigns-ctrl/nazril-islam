@@ -9,6 +9,7 @@
     "reset": "node db.js --reset"
   },
   "dependencies": {
+    "@tidbcloud/serverless": "^0.3.0",
     "express": "^4.19.2",
     "mysql2": "^3.26.1"
   }

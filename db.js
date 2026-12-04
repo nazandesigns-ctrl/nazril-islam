@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const mysql = require('mysql2/promise');
+const { connect } = require('@tidbcloud/serverless');
 
 const ROOT = __dirname;
 
@@ -56,7 +57,42 @@ const DB_CONFIG = {
   queueLimit: 0,
 };
 
-const pool = mysql.createPool(DB_CONFIG);
+const DB_DECODERS = {
+  TINYINT: Number,
+  UNSIGNED_TINYINT: Number,
+  SMALLINT: Number,
+  UNSIGNED_SMALLINT: Number,
+  MEDIUMINT: Number,
+  UNSIGNED_MEDIUMINT: Number,
+  INT: Number,
+  UNSIGNED_INT: Number,
+  YEAR: Number,
+  FLOAT: Number,
+  DOUBLE: Number,
+};
+
+const TIDB_HTTP_CONFIG = {
+  host: DB_HOST,
+  username: DB_USER,
+  password: DB_PASSWORD,
+  database: DB_NAME,
+  fullResult: true,
+  decoders: DB_DECODERS,
+};
+
+// TiDB's HTTP driver uses stateless requests, so each call gets its own connection.
+const pool = process.env.VERCEL
+  ? {
+      query: async (sql, values = []) => {
+        const result = await connect(TIDB_HTTP_CONFIG).execute(sql, values);
+        const writeResult = {
+          insertId: Number(result.lastInsertId || 0),
+          affectedRows: result.rowsAffected || 0,
+        };
+        return [result.rows === null ? writeResult : result.rows, []];
+      },
+    }
+  : mysql.createPool(DB_CONFIG);
 
 /* ---------------------------------------------------------------- schema -- */
 const SCHEMA = [
