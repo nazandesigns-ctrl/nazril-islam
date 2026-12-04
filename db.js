@@ -4,7 +4,7 @@
  * Uses the pure-JS `mysql2` driver (no native builds). Connection details come
  * from environment variables (loaded from .env, which is gitignored) so no
  * credentials ever live in the repo. Run `node db.js --reset` to drop and
- * reseed the database with the sample content.
+ * recreate this app's tables in the configured database.
  */
 const path = require('node:path');
 const fs = require('node:fs');
@@ -21,23 +21,38 @@ try {
   /* no .env file — fall back to real environment variables */
 }
 
-const DATA_DIR = path.join(ROOT, 'data');
+const LOCAL_UPLOAD_DIR = path.join(ROOT, 'data', 'uploads');
 // Vercel's deployment directory is read-only; /tmp is writable but ephemeral.
 const UPLOAD_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), 'nazrul-portfolio-uploads')
-  : path.join(DATA_DIR, 'uploads');
+  : LOCAL_UPLOAD_DIR;
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const DB_NAME = process.env.DB_NAME || 'nazrul_portfolio';
+const DB_NAME = process.env.DB_NAME || 'test';
+const DB_HOST = process.env.DB_HOST || '';
+const DB_USER = process.env.DB_USER || '';
+const DB_PASSWORD = process.env.DB_PASSWORD || '';
+const DB_SSL = process.env.DB_SSL !== 'false' || Boolean(process.env.VERCEL);
+
+if (!DB_HOST || !DB_USER || !DB_PASSWORD) {
+  throw new Error('Set DB_HOST, DB_USER, and DB_PASSWORD for the hosted MySQL-compatible database.');
+}
+if (process.env.VERCEL && /^(localhost|127\.|::1$)/i.test(DB_HOST)) {
+  throw new Error('DB_HOST must be the hosted database endpoint, not a loopback address.');
+}
+
 const DB_CONFIG = {
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD ?? '',
+  host: DB_HOST,
+  port: Number(process.env.DB_PORT || 4000),
+  user: DB_USER,
+  password: DB_PASSWORD,
   database: DB_NAME,
   charset: 'utf8mb4',
+  ssl: DB_SSL ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: 3,
+  maxIdle: 2,
+  idleTimeout: 60000,
   queueLimit: 0,
 };
 
@@ -214,29 +229,11 @@ function verifyPassword(password, salt, hash) {
 }
 
 /* ------------------------------------------------------------------ boot -- */
-async function dropDatabase() {
-  const conn = await mysql.createConnection({
-    host: DB_CONFIG.host,
-    port: DB_CONFIG.port,
-    user: DB_CONFIG.user,
-    password: DB_CONFIG.password,
-  });
-  await conn.query(`DROP DATABASE IF EXISTS \`${DB_NAME}\``);
-  await conn.end();
-  console.log('[db] existing database dropped');
-}
-
-async function ensureDatabase() {
-  const conn = await mysql.createConnection({
-    host: DB_CONFIG.host,
-    port: DB_CONFIG.port,
-    user: DB_CONFIG.user,
-    password: DB_CONFIG.password,
-  });
-  await conn.query(
-    `CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-  );
-  await conn.end();
+async function dropTables() {
+  for (const table of ['chapters', 'gallery', 'testimonials', 'process_steps', 'services', 'projects', 'categories', 'settings']) {
+    await pool.query(`DROP TABLE IF EXISTS \`${table}\``);
+  }
+  console.log(`[db] tables in ${DB_NAME} dropped`);
 }
 
 async function createTables() {
@@ -379,11 +376,12 @@ async function migrate() {
 }
 
 async function init() {
-  if (process.argv.includes('--reset')) await dropDatabase();
-  await ensureDatabase();
+  if (process.argv.includes('--reset')) await dropTables();
   await createTables();
-  await seed();
-  await migrate();
+  if (process.env.DB_SKIP_SEED !== '1') {
+    await seed();
+    await migrate();
+  }
 }
 const ready = init();
 
