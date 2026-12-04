@@ -1,103 +1,120 @@
 'use strict';
 /*
- * Database layer for the Nazrul Islam portfolio.
- * Uses the built-in node:sqlite module (Node 22.5+), so there are no native builds.
- * Run `node db.js --reset` to wipe and reseed the database with the sample content.
+ * Database layer for the Nazrul Islam portfolio — MySQL edition.
+ * Uses the pure-JS `mysql2` driver (no native builds). Connection details come
+ * from environment variables (loaded from .env, which is gitignored) so no
+ * credentials ever live in the repo. Run `node db.js --reset` to drop and
+ * reseed the database with the sample content.
  */
-const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
 const crypto = require('node:crypto');
+const mysql = require('mysql2/promise');
 
 const ROOT = __dirname;
-const DATA_DIR = path.join(ROOT, 'data');
-const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const DB_PATH = path.join(DATA_DIR, 'portfolio.db');
-
-if (process.argv.includes('--reset')) {
-  for (const f of [DB_PATH, DB_PATH + '-wal', DB_PATH + '-shm']) {
-    if (fs.existsSync(f)) fs.unlinkSync(f);
-  }
-  console.log('[db] existing database removed');
+/* Load .env (Node 21+) so local credentials stay out of source control. */
+try {
+  process.loadEnvFile(path.join(ROOT, '.env'));
+} catch {
+  /* no .env file — fall back to real environment variables */
 }
 
-const db = new DatabaseSync(DB_PATH);
-db.exec('PRAGMA journal_mode = WAL');
-db.exec('PRAGMA foreign_keys = ON');
+const DATA_DIR = path.join(ROOT, 'data');
+// Vercel's deployment directory is read-only; /tmp is writable but ephemeral.
+const UPLOAD_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'nazrul-portfolio-uploads')
+  : path.join(DATA_DIR, 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const DB_NAME = process.env.DB_NAME || 'nazrul_portfolio';
+const DB_CONFIG = {
+  host: process.env.DB_HOST || '127.0.0.1',
+  port: Number(process.env.DB_PORT || 3306),
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD ?? '',
+  database: DB_NAME,
+  charset: 'utf8mb4',
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+};
+
+const pool = mysql.createPool(DB_CONFIG);
 
 /* ---------------------------------------------------------------- schema -- */
-db.exec(`
-CREATE TABLE IF NOT EXISTS settings (
-  key   TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS settings (
+    \`key\`   VARCHAR(191) PRIMARY KEY,
+    \`value\` LONGTEXT NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
-CREATE TABLE IF NOT EXISTS categories (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  name       TEXT NOT NULL,
-  sort_order INTEGER NOT NULL DEFAULT 0
-);
+  `CREATE TABLE IF NOT EXISTS categories (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    name       VARCHAR(255) NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
-CREATE TABLE IF NOT EXISTS projects (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  title        TEXT NOT NULL,
-  client       TEXT DEFAULT '',
-  category     TEXT DEFAULT '',
-  year         TEXT DEFAULT '',
-  frames       INTEGER NOT NULL DEFAULT 0,
-  aspect_ratio TEXT NOT NULL DEFAULT '16 / 9',
-  aspect_label TEXT NOT NULL DEFAULT '16:9',
-  scene        TEXT NOT NULL DEFAULT 's-mono',
-  thumb        TEXT DEFAULT '',
-  video        TEXT DEFAULT '',
-  sort_order   INTEGER NOT NULL DEFAULT 0,
-  published    INTEGER NOT NULL DEFAULT 1
-);
+  `CREATE TABLE IF NOT EXISTS projects (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    title        VARCHAR(255) NOT NULL,
+    client       VARCHAR(255) DEFAULT '',
+    category     VARCHAR(255) DEFAULT '',
+    \`year\`       VARCHAR(32)  DEFAULT '',
+    frames       INT NOT NULL DEFAULT 0,
+    aspect_ratio VARCHAR(32) NOT NULL DEFAULT '16 / 9',
+    aspect_label VARCHAR(32) NOT NULL DEFAULT '16:9',
+    scene        VARCHAR(32) NOT NULL DEFAULT 's-mono',
+    thumb        VARCHAR(1024) DEFAULT '',
+    video        VARCHAR(1024) DEFAULT '',
+    sort_order   INT NOT NULL DEFAULT 0,
+    published    TINYINT NOT NULL DEFAULT 1
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
-CREATE TABLE IF NOT EXISTS services (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  title        TEXT NOT NULL,
-  description  TEXT DEFAULT '',
-  turnaround   TEXT DEFAULT '',
-  sort_order   INTEGER NOT NULL DEFAULT 0
-);
+  `CREATE TABLE IF NOT EXISTS services (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    title        VARCHAR(255) NOT NULL,
+    description  TEXT,
+    turnaround   VARCHAR(255) DEFAULT '',
+    sort_order   INT NOT NULL DEFAULT 0
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
-CREATE TABLE IF NOT EXISTS process_steps (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  step_no     TEXT DEFAULT '',
-  day         TEXT DEFAULT '',
-  title       TEXT NOT NULL,
-  description TEXT DEFAULT '',
-  sort_order  INTEGER NOT NULL DEFAULT 0
-);
+  `CREATE TABLE IF NOT EXISTS process_steps (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    step_no     VARCHAR(16) DEFAULT '',
+    \`day\`       VARCHAR(32) DEFAULT '',
+    title       VARCHAR(255) NOT NULL,
+    description TEXT,
+    sort_order  INT NOT NULL DEFAULT 0
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
-CREATE TABLE IF NOT EXISTS testimonials (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  quote      TEXT NOT NULL,
-  name       TEXT DEFAULT '',
-  role       TEXT DEFAULT '',
-  sort_order INTEGER NOT NULL DEFAULT 0
-);
+  `CREATE TABLE IF NOT EXISTS testimonials (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    quote      TEXT NOT NULL,
+    name       VARCHAR(255) DEFAULT '',
+    role       VARCHAR(255) DEFAULT '',
+    sort_order INT NOT NULL DEFAULT 0
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
-CREATE TABLE IF NOT EXISTS chapters (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
-  length     INTEGER NOT NULL DEFAULT 5,
-  sort_order INTEGER NOT NULL DEFAULT 0
-);
+  `CREATE TABLE IF NOT EXISTS chapters (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    project_id INT,
+    \`length\`   INT NOT NULL DEFAULT 5,
+    sort_order INT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_chapters_project FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
-CREATE TABLE IF NOT EXISTS gallery (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  src        TEXT NOT NULL DEFAULT '',
-  title      TEXT DEFAULT '',
-  tag        TEXT DEFAULT '',
-  caption    TEXT DEFAULT '',
-  published  INTEGER NOT NULL DEFAULT 1,
-  sort_order INTEGER NOT NULL DEFAULT 0
-);
-`);
+  `CREATE TABLE IF NOT EXISTS gallery (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    src        VARCHAR(1024) NOT NULL DEFAULT '',
+    title      VARCHAR(255) DEFAULT '',
+    tag        VARCHAR(64)  DEFAULT '',
+    caption    TEXT,
+    published  TINYINT NOT NULL DEFAULT 1,
+    sort_order INT NOT NULL DEFAULT 0
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+];
 
 /* ------------------------------------------------------------- settings -- */
 const DEFAULT_SETTINGS = {
@@ -186,7 +203,7 @@ const DEFAULT_SETTINGS = {
   ]),
 };
 
-/* ---------------------------------------------------------------- seed --- */
+/* --------------------------------------------------------------- password - */
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   return { salt, hash: crypto.scryptSync(password, salt, 64).toString('hex') };
 }
@@ -196,31 +213,62 @@ function verifyPassword(password, salt, hash) {
   return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
 }
 
-function seed() {
-  const count = db.prepare('SELECT COUNT(*) AS n FROM settings').get().n;
-  if (count > 0) return false;
+/* ------------------------------------------------------------------ boot -- */
+async function dropDatabase() {
+  const conn = await mysql.createConnection({
+    host: DB_CONFIG.host,
+    port: DB_CONFIG.port,
+    user: DB_CONFIG.user,
+    password: DB_CONFIG.password,
+  });
+  await conn.query(`DROP DATABASE IF EXISTS \`${DB_NAME}\``);
+  await conn.end();
+  console.log('[db] existing database dropped');
+}
 
-  const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
-  for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) insertSetting.run(key, value);
+async function ensureDatabase() {
+  const conn = await mysql.createConnection({
+    host: DB_CONFIG.host,
+    port: DB_CONFIG.port,
+    user: DB_CONFIG.user,
+    password: DB_CONFIG.password,
+  });
+  await conn.query(
+    `CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+  );
+  await conn.end();
+}
+
+async function createTables() {
+  for (const stmt of SCHEMA) await pool.query(stmt);
+}
+
+/* ---------------------------------------------------------------- seed --- */
+async function seed() {
+  const [rows] = await pool.query('SELECT COUNT(*) AS n FROM settings');
+  if (rows[0].n > 0) return false;
+
+  for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+    await pool.query('INSERT INTO settings (`key`, `value`) VALUES (?, ?)', [key, value]);
+  }
 
   // No hardcoded fallback: a well-known default password would hand the admin
   // panel to anyone. Set ADMIN_PASSWORD, or a strong one is generated and
   // printed once below.
   const adminPassword = process.env.ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url');
   const { salt, hash } = hashPassword(adminPassword);
-  insertSetting.run('admin_password_salt', salt);
-  insertSetting.run('admin_password_hash', hash);
+  await pool.query('INSERT INTO settings (`key`, `value`) VALUES (?, ?), (?, ?)', [
+    'admin_password_salt', salt,
+    'admin_password_hash', hash,
+  ]);
   console.log(`[db] seeded. Admin password: ${adminPassword}`);
   console.log('[db] set ADMIN_PASSWORD before the first run to choose your own, or change it in the admin panel.');
 
-  const insertCategory = db.prepare('INSERT INTO categories (name, sort_order) VALUES (?, ?)');
-  ['Commercial', 'Brand films', 'YouTube', 'Social', 'Documentary', 'Music videos'].forEach((name, i) =>
-    insertCategory.run(name, i)
-  );
+  const categories = ['Commercial', 'Brand films', 'YouTube', 'Social', 'Documentary', 'Music videos'];
+  for (let i = 0; i < categories.length; i++) {
+    await pool.query('INSERT INTO categories (name, sort_order) VALUES (?, ?)', [categories[i], i]);
+  }
 
-  const insertProject = db.prepare(`
-    INSERT INTO projects (title, client, category, year, frames, aspect_ratio, aspect_label, scene, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const projects = [
     ['Night Shift', 'Harbor Coffee', 'Brand films', '2026', 3356, '2.39 / 1', '2.39', 's-amber'],
     ['Every Day Counts', 'Pulse Fitness', 'Social', '2026', 812, '9 / 16', '9:16', 's-neon'],
@@ -231,12 +279,16 @@ function seed() {
     ['Portraits of Work', 'Loom & Thread', 'Brand films', '2025', 2268, '4 / 5', '4:5', 's-mono'],
     ['Cold Open', 'Northline Apparel', 'Commercial', '2025', 750, '9 / 16', '9:16', 's-cold'],
   ];
-  const projectIds = projects.map((p, i) => insertProject.run(...p, i).lastInsertRowid);
+  const projectIds = [];
+  for (let i = 0; i < projects.length; i++) {
+    const [r] = await pool.query(
+      'INSERT INTO projects (title, client, category, `year`, frames, aspect_ratio, aspect_label, scene, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [...projects[i], i]
+    );
+    projectIds.push(r.insertId);
+  }
 
-  const insertService = db.prepare(
-    'INSERT INTO services (title, description, turnaround, sort_order) VALUES (?, ?, ?, ?)'
-  );
-  [
+  const services = [
     ['Video editing', 'Story-led cuts from raw footage, with structure agreed before the first assembly', '3–7 days'],
     ['Commercial editing', 'Spots and cutdowns for broadcast and paid social, built to exact lengths', '15s · 30s · 60s'],
     ['Social media reels', 'Vertical edits with captions and hooks that land in the first two seconds', '24–48 h each'],
@@ -245,23 +297,29 @@ function seed() {
     ['Motion graphics', 'Titles, lower thirds, kinetic type and animated logos in After Effects', 'Per package'],
     ['Promotional videos', 'Launches, events and product films cut from shoot day footage', '5–10 days'],
     ['Documentary editing', 'Interview-led storytelling, from transcript paper edit to fine cut', 'Project based'],
-  ].forEach((s, i) => insertService.run(...s, i));
+  ];
+  for (let i = 0; i < services.length; i++) {
+    await pool.query(
+      'INSERT INTO services (title, description, turnaround, sort_order) VALUES (?, ?, ?, ?)',
+      [...services[i], i]
+    );
+  }
 
-  const insertStep = db.prepare(
-    'INSERT INTO process_steps (step_no, day, title, description, sort_order) VALUES (?, ?, ?, ?, ?)'
-  );
-  [
+  const steps = [
     ['01', 'Day 1', 'Brief', 'Goals, audience, platform, references and the deadline you are working back from'],
     ['02', 'Day 1–2', 'Planning', 'Footage review, selects and a paper edit so the structure is agreed before cutting'],
     ['03', 'Day 2–5', 'Editing', 'First cut, then up to two rounds of timecoded notes and revisions'],
     ['04', 'Day 5–6', 'Color and sound', 'Grade, cleanup, music and mix balanced for the platform it will play on'],
     ['05', 'Day 7', 'Delivery', 'Masters and cutdowns in every ratio you need, plus project files on request'],
-  ].forEach((s, i) => insertStep.run(...s, i));
+  ];
+  for (let i = 0; i < steps.length; i++) {
+    await pool.query(
+      'INSERT INTO process_steps (step_no, `day`, title, description, sort_order) VALUES (?, ?, ?, ?, ?)',
+      [...steps[i], i]
+    );
+  }
 
-  const insertQuote = db.prepare(
-    'INSERT INTO testimonials (quote, name, role, sort_order) VALUES (?, ?, ?, ?)'
-  );
-  [
+  const quotes = [
     [
       'The first cut already had the pacing we were struggling to describe. Notes came back timecoded and every change landed on the next version.',
       'Client name',
@@ -272,14 +330,22 @@ function seed() {
       'Client name',
       'Role, company',
     ],
-  ].forEach((t, i) => insertQuote.run(...t, i));
+  ];
+  for (let i = 0; i < quotes.length; i++) {
+    await pool.query(
+      'INSERT INTO testimonials (quote, name, role, sort_order) VALUES (?, ?, ?, ?)',
+      [...quotes[i], i]
+    );
+  }
 
-  const insertChapter = db.prepare(
-    'INSERT INTO chapters (project_id, length, sort_order) VALUES (?, ?, ?)'
-  );
-  [[0, 14], [4, 10], [1, 8], [2, 16], [3, 12], [6, 10], [5, 12], [7, 8]].forEach((c, i) =>
-    insertChapter.run(projectIds[c[0]], c[1], i)
-  );
+  const chapters = [[0, 14], [4, 10], [1, 8], [2, 16], [3, 12], [6, 10], [5, 12], [7, 8]];
+  for (let i = 0; i < chapters.length; i++) {
+    await pool.query('INSERT INTO chapters (project_id, `length`, sort_order) VALUES (?, ?, ?)', [
+      projectIds[chapters[i][0]],
+      chapters[i][1],
+      i,
+    ]);
+  }
 
   return true;
 }
@@ -293,69 +359,88 @@ const GALLERY_SEED = Array.from({ length: 11 }, (_, i) => ({
   caption: '',
 }));
 
-function migrate() {
-  const have = new Set(db.prepare('SELECT key FROM settings').all().map((r) => r.key));
-  const insert = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
+async function migrate() {
+  const [rows] = await pool.query('SELECT `key` FROM settings');
+  const have = new Set(rows.map((r) => r.key));
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
-    if (!have.has(key)) insert.run(key, value);
+    if (!have.has(key)) await pool.query('INSERT INTO settings (`key`, `value`) VALUES (?, ?)', [key, value]);
   }
 
-  const n = db.prepare('SELECT COUNT(*) AS n FROM gallery').get().n;
-  if (!n) {
-    const stmt = db.prepare(
-      'INSERT INTO gallery (src, title, tag, caption, published, sort_order) VALUES (?, ?, ?, ?, 1, ?)'
-    );
-    GALLERY_SEED.forEach((g, i) => stmt.run(g.src, g.title, g.tag, g.caption, i));
+  const [g] = await pool.query('SELECT COUNT(*) AS n FROM gallery');
+  if (!g[0].n) {
+    for (let i = 0; i < GALLERY_SEED.length; i++) {
+      const s = GALLERY_SEED[i];
+      await pool.query(
+        'INSERT INTO gallery (src, title, tag, caption, published, sort_order) VALUES (?, ?, ?, ?, 1, ?)',
+        [s.src, s.title, s.tag, s.caption, i]
+      );
+    }
   }
 }
 
-seed();
-migrate();
+async function init() {
+  if (process.argv.includes('--reset')) await dropDatabase();
+  await ensureDatabase();
+  await createTables();
+  await seed();
+  await migrate();
+}
+const ready = init();
 
 /* ------------------------------------------------------------- helpers --- */
-function getSettings() {
-  const rows = db.prepare('SELECT key, value FROM settings').all();
+async function getSettings() {
+  const [rows] = await pool.query('SELECT `key`, `value` FROM settings');
   const out = {};
   for (const row of rows) out[row.key] = row.value;
   return out;
 }
 
-function publicSettings() {
-  const s = getSettings();
+async function publicSettings() {
+  const s = await getSettings();
   delete s.admin_password_hash;
   delete s.admin_password_salt;
   return s;
 }
 
-function setSettings(patch) {
-  const stmt = db.prepare(
-    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-  );
+async function setSettings(patch) {
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'admin_password_hash' || key === 'admin_password_salt') continue;
-    stmt.run(key, value == null ? '' : String(value));
+    const val = value == null ? '' : String(value);
+    await pool.query(
+      'INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?',
+      [key, val, val]
+    );
   }
   return publicSettings();
 }
 
-function getContent({ includeUnpublished = false } = {}) {
+async function getContent({ includeUnpublished = false } = {}) {
   const where = includeUnpublished ? '' : 'WHERE published = 1';
-  return {
-    settings: publicSettings(),
-    categories: db.prepare('SELECT * FROM categories ORDER BY sort_order, id').all(),
-    projects: db.prepare(`SELECT * FROM projects ${where} ORDER BY sort_order, id`).all(),
-    services: db.prepare('SELECT * FROM services ORDER BY sort_order, id').all(),
-    process: db.prepare('SELECT * FROM process_steps ORDER BY sort_order, id').all(),
-    testimonials: db.prepare('SELECT * FROM testimonials ORDER BY sort_order, id').all(),
-    chapters: db.prepare('SELECT * FROM chapters ORDER BY sort_order, id').all(),
-    gallery: db.prepare(`SELECT * FROM gallery ${where} ORDER BY sort_order, id`).all(),
-  };
+  const [[settings], [categories], [projects], [services], [process], [testimonials], [chapters], [gallery]] =
+    await Promise.all([
+      pool.query('SELECT `key`, `value` FROM settings'),
+      pool.query('SELECT * FROM categories ORDER BY sort_order, id'),
+      pool.query(`SELECT * FROM projects ${where} ORDER BY sort_order, id`),
+      pool.query('SELECT * FROM services ORDER BY sort_order, id'),
+      pool.query('SELECT * FROM process_steps ORDER BY sort_order, id'),
+      pool.query('SELECT * FROM testimonials ORDER BY sort_order, id'),
+      pool.query('SELECT * FROM chapters ORDER BY sort_order, id'),
+      pool.query(`SELECT * FROM gallery ${where} ORDER BY sort_order, id`),
+    ]);
+
+  const s = {};
+  for (const row of settings) s[row.key] = row.value;
+  delete s.admin_password_hash;
+  delete s.admin_password_salt;
+
+  return { settings: s, categories, projects, services, process, testimonials, chapters, gallery };
 }
 
 module.exports = {
-  db,
-  DB_PATH,
+  pool,
+  DB_NAME,
   UPLOAD_DIR,
+  ready,
   seed,
   hashPassword,
   verifyPassword,

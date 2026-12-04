@@ -4,6 +4,7 @@
  *  - serves the public site (public/index.html) and its assets
  *  - serves the admin panel (public/admin.html)
  *  - exposes a small JSON API for content + an authenticated admin API
+ * Data lives in MySQL (see db.js); the connection pool is created there.
  */
 const express = require('express');
 const path = require('node:path');
@@ -11,10 +12,10 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 
 const {
-  db,
+  pool,
   UPLOAD_DIR,
+  ready,
   getSettings,
-  publicSettings,
   setSettings,
   verifyPassword,
   hashPassword,
@@ -28,6 +29,10 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const COOKIE_NAME = 'ni_session';
 const SESSION_TTL = 1000 * 60 * 60 * 12; // 12h
+
+/* Wraps an async route handler so a rejected promise reaches the error handler
+ * instead of crashing the process. */
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 /* ------------------------------------------------------------------ auth -- */
 function sign(value) {
@@ -91,9 +96,9 @@ const TABLE_MAP = {
   gallery: { table: 'gallery', fields: ['src', 'title', 'tag', 'caption', 'published'] },
 };
 
-function nextSortOrder(table) {
-  const row = db.prepare(`SELECT COALESCE(MAX(sort_order), -1) AS m FROM ${table}`).get();
-  return row.m + 1;
+async function nextSortOrder(table) {
+  const [rows] = await pool.query(`SELECT COALESCE(MAX(sort_order), -1) AS m FROM \`${table}\``);
+  return rows[0].m + 1;
 }
 
 /* ------------------------------------------------------------- middleware -- */
@@ -102,19 +107,19 @@ app.use(express.static(PUBLIC_DIR, { index: false }));
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
 /* ---------------------------------------------------------- public API --- */
-app.get('/api/content', (req, res) => {
-  res.json(getContent());
-});
+app.get('/api/content', wrap(async (req, res) => {
+  res.json(await getContent());
+}));
 
 app.get('/api/session', (req, res) => {
   res.json({ authenticated: isAuthed(req) });
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/login', wrap(async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'local';
   if (loginBlocked(ip)) return res.status(429).json({ error: 'Too many attempts. Try again later.' });
   const { password } = req.body || {};
-  const settings = getSettings();
+  const settings = await getSettings();
   if (!password || !verifyPassword(String(password), settings.admin_password_salt, settings.admin_password_hash)) {
     noteLoginFailure(ip);
     return res.status(401).json({ error: 'Incorrect password' });
@@ -122,7 +127,7 @@ app.post('/api/login', (req, res) => {
   loginFailures.delete(ip);
   res.setHeader('Set-Cookie', cookieHeader(req, makeToken(), SESSION_TTL / 1000));
   res.json({ ok: true });
-});
+}));
 
 app.post('/api/logout', (req, res) => {
   res.setHeader('Set-Cookie', cookieHeader(req, '', 0));
@@ -130,59 +135,60 @@ app.post('/api/logout', (req, res) => {
 });
 
 /* ------------------------------------------------------------ admin API -- */
-app.get('/api/admin/content', requireAuth, (req, res) => {
-  res.json(getContent({ includeUnpublished: true }));
-});
+app.get('/api/admin/content', requireAuth, wrap(async (req, res) => {
+  res.json(await getContent({ includeUnpublished: true }));
+}));
 
-app.put('/api/admin/settings', requireAuth, (req, res) => {
-  res.json({ ok: true, settings: setSettings(req.body || {}) });
-});
+app.put('/api/admin/settings', requireAuth, wrap(async (req, res) => {
+  res.json({ ok: true, settings: await setSettings(req.body || {}) });
+}));
 
-app.post('/api/admin/password', requireAuth, (req, res) => {
+app.post('/api/admin/password', requireAuth, wrap(async (req, res) => {
   const { password } = req.body || {};
   if (!password || String(password).length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters' });
   }
   const { salt, hash } = hashPassword(String(password));
-  setSettings({ admin_password_salt: salt, admin_password_hash: hash });
+  await setSettings({ admin_password_salt: salt, admin_password_hash: hash });
   res.json({ ok: true });
-});
+}));
 
 /* generic CRUD for the content tables */
 for (const [route, { table, fields }] of Object.entries(TABLE_MAP)) {
-  app.post(`/api/admin/${route}`, requireAuth, (req, res) => {
+  app.post(`/api/admin/${route}`, requireAuth, wrap(async (req, res) => {
     const body = req.body || {};
     const cols = [...fields];
     const values = fields.map((f) => (body[f] === undefined ? (f === 'published' ? 1 : '') : body[f]));
     cols.push('sort_order');
-    values.push(nextSortOrder(table));
-    const sql = `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`;
-    const info = db.prepare(sql).run(...values);
-    const row = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(info.lastInsertRowid);
-    res.json({ ok: true, item: row });
-  });
+    values.push(await nextSortOrder(table));
+    const sql = `INSERT INTO \`${table}\` (${cols.map((c) => `\`${c}\``).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`;
+    const [info] = await pool.query(sql, values);
+    const [rows] = await pool.query(`SELECT * FROM \`${table}\` WHERE id = ?`, [info.insertId]);
+    res.json({ ok: true, item: rows[0] });
+  }));
 
-  app.put(`/api/admin/${route}/:id`, requireAuth, (req, res) => {
+  app.put(`/api/admin/${route}/:id`, requireAuth, wrap(async (req, res) => {
     const body = req.body || {};
     const sets = fields.filter((f) => body[f] !== undefined);
     if (!sets.length) return res.status(400).json({ error: 'Nothing to update' });
-    const sql = `UPDATE ${table} SET ${sets.map((f) => `${f} = ?`).join(', ')} WHERE id = ?`;
-    db.prepare(sql).run(...sets.map((f) => body[f]), req.params.id);
-    const row = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(req.params.id);
-    res.json({ ok: true, item: row });
-  });
+    const sql = `UPDATE \`${table}\` SET ${sets.map((f) => `\`${f}\` = ?`).join(', ')} WHERE id = ?`;
+    await pool.query(sql, [...sets.map((f) => body[f]), req.params.id]);
+    const [rows] = await pool.query(`SELECT * FROM \`${table}\` WHERE id = ?`, [req.params.id]);
+    res.json({ ok: true, item: rows[0] });
+  }));
 
-  app.delete(`/api/admin/${route}/:id`, requireAuth, (req, res) => {
-    db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(req.params.id);
+  app.delete(`/api/admin/${route}/:id`, requireAuth, wrap(async (req, res) => {
+    await pool.query(`DELETE FROM \`${table}\` WHERE id = ?`, [req.params.id]);
     res.json({ ok: true });
-  });
+  }));
 
-  app.post(`/api/admin/${route}/reorder`, requireAuth, (req, res) => {
+  app.post(`/api/admin/${route}/reorder`, requireAuth, wrap(async (req, res) => {
     const ids = (req.body && req.body.ids) || [];
-    const stmt = db.prepare(`UPDATE ${table} SET sort_order = ? WHERE id = ?`);
-    ids.forEach((id, i) => stmt.run(i, id));
+    for (let i = 0; i < ids.length; i++) {
+      await pool.query(`UPDATE \`${table}\` SET sort_order = ? WHERE id = ?`, [i, ids[i]]);
+    }
     res.json({ ok: true });
-  });
+  }));
 }
 
 /* file upload: raw body, original name passed as ?name= */
@@ -208,8 +214,22 @@ app.get('/', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
 app.use((req, res) => res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html')));
 
-app.listen(PORT, () => {
-  console.log(`\n  Nazrul Islam portfolio running`);
-  console.log(`  Site   http://localhost:${PORT}/`);
-  console.log(`  Admin  http://localhost:${PORT}/admin\n`);
+/* error handler — keeps a failed DB call from taking down the server */
+app.use((err, req, res, next) => {
+  console.error('[error]', err.message);
+  res.status(500).json({ error: 'Server error' });
 });
+
+ready
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`\n  Nazrul Islam portfolio running (MySQL)`);
+      console.log(`  Site   http://localhost:${PORT}/`);
+      console.log(`  Admin  http://localhost:${PORT}/admin\n`);
+    });
+  })
+  .catch((err) => {
+    console.error('[db] failed to initialise MySQL:', err.message);
+    console.error('[db] check DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME in .env');
+    process.exit(1);
+  });
