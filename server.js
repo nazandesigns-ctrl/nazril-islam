@@ -103,6 +103,9 @@ async function nextSortOrder(table) {
 
 /* ------------------------------------------------------------- middleware -- */
 app.use(express.json({ limit: '2mb' }));
+app.use((req, res, next) => {
+  ready.then(() => next(), next);
+});
 app.use(express.static(PUBLIC_DIR, { index: false }));
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
@@ -220,8 +223,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error' });
 });
 
+const isVercel = Boolean(process.env.VERCEL);
+
 ready
   .then(() => {
+    if (isVercel) return;
     app.listen(PORT, () => {
       console.log(`\n  Nazrul Islam portfolio running (MySQL)`);
       console.log(`  Site   http://localhost:${PORT}/`);
@@ -231,5 +237,7 @@ ready
   .catch((err) => {
     console.error('[db] failed to initialise MySQL:', err.message);
     console.error('[db] check DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME in .env');
-    process.exit(1);
+    if (!isVercel) process.exit(1);
   });
+
+module.exports = app;
